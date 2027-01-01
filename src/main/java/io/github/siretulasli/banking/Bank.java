@@ -63,9 +63,12 @@ public class Bank implements Ledger {
 
     public Movement apply(String key, Payment payment, Payment.Mode mode) {
         payment.validate(key);
-        for (int attempt=0; attempt<12; attempt++) {
+        // Under sustained contention, stop speculating and queue for the row.
+        // The final attempt still rechecks the receipt and both balances.
+        for (int attempt=0; attempt<=3; attempt++) {
+            var strategy = attempt == 3 ? Payment.Mode.PESSIMISTIC : mode;
             try {
-                return tx.execute(status -> post(key,payment,mode));
+                return tx.execute(status -> post(key,payment,strategy));
             } catch (DataIntegrityViolationException | jakarta.persistence.PersistenceException ex) {
                 // A competing insert may have committed. Look up the receipt in a new transaction.
                 var prior = tx.execute(status -> existing(key));
