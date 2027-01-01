@@ -1,0 +1,35 @@
+name: Verify banking invariants
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  postgres:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: banking_db
+          POSTGRES_USER: banking_user
+          POSTGRES_PASSWORD: ci-only
+        ports: ['15432:5432']
+        options: --health-cmd "pg_isready -U banking_user -d banking_db" --health-interval 3s --health-timeout 3s --health-retries 20
+    env:
+      POSTGRES_PASSWORD: ci-only
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: sh mvnw -B verify
+      - name: Exercise real HTTP requests
+        run: |
+          java -jar target/concurrent-banking-system-*.jar > app.log 2>&1 &
+          trap 'kill $! || true' EXIT
+          curl --retry 30 --retry-connrefused --retry-delay 2 -fsS http://127.0.0.1:8080/api/mode || { cat app.log; exit 1; }
+          node checks.mjs
