@@ -1,12 +1,33 @@
-# Concurrent Banking Test System
+![Concurrent Banking Test System — three withdrawals against 1,000 TRY](docs/images/overview.svg)
+
+<div align="center">
 
 [![PostgreSQL CI](https://github.com/siretulasli/concurrent-banking-system/actions/workflows/verify.yml/badge.svg?branch=main)](https://github.com/siretulasli/concurrent-banking-system/actions/workflows/verify.yml)
+![Java 21](https://img.shields.io/badge/Java-21-16344f)
+![Spring Boot](https://img.shields.io/badge/Spring_Boot-17695f?logo=springboot&logoColor=white)
+![PostgreSQL 17](https://img.shields.io/badge/PostgreSQL-17-315b83?logo=postgresql&logoColor=white)
+![k6](https://img.shields.io/badge/k6-6652ae?logo=k6&logoColor=white)
 
-**Can three simultaneous withdrawals spend the same money twice?** This Java 21 / Spring Boot lab sends 800, 500 and 300 TRY requests to an account holding 1,000 TRY. The browser shows the outcome of each request and checks the final balance against the ledger.
+**[Run locally](#quick-start) · [API](#api) · [Locking](#concurrency-design) · [Tests](#verification) · [Benchmarks](#single-account-contention)**
 
-With sufficient infrastructure capacity and no other transactions, either 800 succeeds alone or 500 and 300 succeed together. Both leave **200 TRY**. Checking the balance alone would miss an extra receipt, so the experiment also checks the movement count and IDs.
+</div>
 
-Local simulation with synthetic data only. No authentication, real payments or external banking integrations. The UI is in Turkish.
+## Can three withdrawals spend the same money twice?
+
+The browser sends **800, 500 and 300 TRY** requests in parallel against a single account holding **1,000 TRY**. When all three requests reach a business decision, the order determines which withdrawals succeed.
+
+| First withdrawal approved | Paid out | Declined | Final balance |
+|---|---|---|---:|
+| 800 TRY | 800 TRY | 500 and 300 TRY | **200 TRY** |
+| 500 or 300 TRY | 500 + 300 TRY | 800 TRY | **200 TRY** |
+
+The final number alone can hide a duplicate receipt. The experiment also checks the ledger entries and their IDs.
+
+### Inside the lab
+
+![Turkish demo showing an 800 TRY withdrawal, two rejected requests and a 200 TRY balance alongside the account history](docs/images/demo.png)
+
+*Captured in the local in-memory demo. The PostgreSQL measurements below come from separate k6 runs. All accounts use synthetic data.*
 
 ## Quick start
 
@@ -19,7 +40,10 @@ Use JDK 21. The Maven Wrapper downloads build dependencies on first use.
 
 Click **Deneyi başlat** for a fresh account and three parallel requests. Use **Hesap aç** twice to try a transfer. Account shortcuts are browser-local. The history endpoint returns the latest 100 successful movements per account.
 
-For a manual start from a clean checkout on Linux/macOS:
+<details>
+<summary>Manual setup on Linux, macOS and Windows</summary>
+
+From a clean checkout on Linux or macOS, run
 
 ```sh
 # First run only. Replace the placeholder with a random alphanumeric password.
@@ -35,6 +59,8 @@ Manual launch defaults to http://127.0.0.1:8080. On Windows use `.\mvnw.cmd` in 
 [API checks](checks.mjs) · [Transaction service](src/main/java/io/github/siretulasli/banking/Bank.java) · [Integration tests](src/test/java/io/github/siretulasli/banking/TransferIntegrationTest.java)
 
 The Windows database launcher generates a password if .env is absent. Never commit it. Set `BANK_PORT=25432` in .env before first start if host port 15432 is busy. PostgreSQL initializes its password only when the volume is empty. Stop Java with Ctrl+C and the database with `docker compose stop`.
+
+</details>
 
 ## API
 
@@ -62,6 +88,20 @@ Successful retries return the original receipt. Reusing a key with different det
 
 ## Concurrency design
 
+```mermaid
+flowchart TD
+    A["Validated request"] --> B["Acquire lock for the idempotency key"]
+    B --> C{"Receipt exists?"}
+    C -->|Yes| D["Replay receipt or return 409 for a different payload"]
+    C -->|No| E{"Locking policy"}
+    E -->|Pessimistic| F["Lock accounts by ascending ID"]
+    E -->|Optimistic| G["Check account versions on write"]
+    F --> H["Commit balances and receipt together"]
+    G -->|Versions match| H
+    G -->|Conflict| I["Roll back and retry in a fresh transaction"]
+    I --> B
+```
+
 - `BankApi` validates requests. `Bank` runs each attempt in a READ COMMITTED transaction. PostgreSQL commits the receipt and all balance changes together.
 - A transaction-scoped advisory lock serializes requests sharing a key. A unique constraint protects the stored key. The same key is global across accounts.
 - **PESSIMISTIC** locks rows in ascending ID order, including for opposite transfers. **OPTIMISTIC** uses JPA `@Version` and restarts the whole transaction on contention. After three failed optimistic attempts the fourth attempt uses an ordered write lock. The UI labels this hybrid policy explicitly. Use commit `fee8be1` for the original optimistic-only strategy (12 attempts).
@@ -75,6 +115,10 @@ Run `sh mvnw verify` with a dedicated database. With the API running on 8080, ru
 The [CI workflow](.github/workflows/verify.yml) starts PostgreSQL 17, runs JUnit, packages the application and exercises its HTTP endpoints. Coverage includes eight simultaneous retries of one deposit, payload conflicts, invalid amounts, parallel withdrawals, opposite transfers and rollback after a recipient exceeds the maximum balance.
 
 ## Single-account contention
+
+![Measured p95 HTTP latency in milliseconds for four local k6 runs. Exact values appear in the results table.](docs/images/latency.svg)
+
+The optimistic-only run recorded **150 unsuccessful attempts**. With the ordered-lock fallback, all **9,681** deposits succeeded. Pessimistic locking had the lowest p95 in both pairs of runs.
 
 Run the PostgreSQL launcher on 18080, then:
 

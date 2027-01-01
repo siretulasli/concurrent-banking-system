@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="336" viewBox="0 0 1200 336">
+<style>text{font-family:Arial,sans-serif;fill:#f0f6ff}.label{font-family:monospace;font-weight:600;font-size:17px;letter-spacing:2px;fill:#9db5cc}.mint{fill:#61edc2}.coral{fill:#ff9b83}.soft{fill:#b9cbe0}.big{font-size:62px;font-weight:bold;letter-spacing:-2px}.number{font-size:26px;font-weight:bold}</style>
+<rect width="1200" height="336" rx="26" fill="#0b1b31"/>
+<g transform="translate(52 49)">
+<path d="M0 0h33l-8 -8m8 20H0l8 8" fill="none" stroke="#61edc2" stroke-width="4"/>
+<text x="52" y="12" class="label mint">JAVA 21  /  TRANSACTION LAB</text>
+<text y="100" class="big">Concurrent Banking</text><text y="167" class="big">Test System</text>
+<text y="231" font-size="24" class="soft">Three withdrawals. One shared balance.</text></g>
+<rect x="684" y="28" width="484" height="280" rx="20" fill="#122c46"/>
+<text x="718" y="74" class="label">OPENING BALANCE</text><text x="1134" y="76" class="number" text-anchor="end">1,000 TRY</text>
+<path d="M718 97H1134M718 238H1134" stroke="#365069"/>
+<g transform="translate(718 128)"><circle cx="6" cy="-7" r="6" fill="#61edc2"/><text x="26" font-size="22">800 TRY</text><text x="416" text-anchor="end" font-size="21" class="mint">Approved</text></g><g transform="translate(718 170)"><circle cx="6" cy="-7" r="6" fill="#ff9b83"/><text x="26" font-size="22">500 TRY</text><text x="416" text-anchor="end" font-size="21" class="coral">Insufficient funds</text></g><g transform="translate(718 212)"><circle cx="6" cy="-7" r="6" fill="#ff9b83"/><text x="26" font-size="22">300 TRY</text><text x="416" text-anchor="end" font-size="21" class="coral">Insufficient funds</text></g>
+<text x="718" y="280" class="label mint">REMAINING</text><text x="1134" y="282" text-anchor="end" class="number mint">200 TRY</text></svg>
