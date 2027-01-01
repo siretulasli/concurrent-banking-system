@@ -11,8 +11,8 @@
 	<groupId>io.github.siretulasli</groupId>
 	<artifactId>concurrent-banking-system</artifactId>
 	<version>0.0.1-SNAPSHOT</version>
-	<name/>
-	<description/>
+	<name>Concurrent Banking Test System</name>
+	<description>Local banking concurrency and transaction lab</description>
 	<url/>
 	<licenses>
 		<license/>

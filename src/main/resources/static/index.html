@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="tr"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Banka Laboratuvarı</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f6f9;color:#182743;font:15px/1.5 'Segoe UI',sans-serif}
+main{max-width:1050px;margin:auto;padding:24px}header,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{padding-bottom:22px;border-bottom:1px solid #d9dfea}header b{font-size:19px}i{font-style:normal;background:#176658;color:white;border-radius:9px;padding:6px 10px;margin-right:8px}
+h1{font-size:clamp(26px,4vw,36px);letter-spacing:-1px;margin:30px 0 18px}h2{font-size:19px;margin:0 0 12px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+section{background:white;border:1px solid #dfe5ef;border-radius:18px;padding:23px;min-width:0}
+.hero{background:#122746;color:white;margin-bottom:20px;position:relative;overflow:hidden}
+.hero p{color:#c4d3e7;margin:6px 0 20px}.hero select{max-width:100%;width:auto;border:none}
+button,select,input{border-radius:9px;font:inherit;padding:10px 13px;border:1px solid #ced6e3;background:white;color:#152742}
+button{cursor:pointer;font-weight:600;background:#176658;border:0;color:white}button:hover{filter:brightness(1.12)}button:disabled{opacity:.6}
+.hero button{background:#90efcc;color:#0e3b38}select,input,form button{width:100%}label{display:block;margin:12px 0 6px}
+#result{font-size:20px;margin-top:15px}#message{color:#9e381a;font-weight:600}#balance{font-size:36px;letter-spacing:-1px;margin:14px 0}
+small,p,label{color:#526481}small{font-size:13px}article{border-top:1px solid #e6ebf4;padding:12px 0}form button{margin-top:20px}
+#mode{background:#e1eee9;color:#176658;border-radius:30px;padding:5px 13px}#history{max-height:340px;overflow:auto}
+[hidden]{display:none!important}@media(max-width:700px){.grid{grid-template-columns:1fr}main{padding:14px}section{padding:17px}}
+</style>
+<main>
+<header><b><i>⇄</i> Banka Laboratuvarı</b><span id="mode">Bağlanıyor…</span></header>
+<h1>Eşzamanlı çekim deneyi</h1>
+<section class="hero">
+<div class="row"><b>1.000 TL bakiye · 3 paralel istek</b><select aria-label="Kilit yöntemi" id="strategy"><option value="PESSIMISTIC">Kötümser kilit</option><option value="OPTIMISTIC">İyimser kilit</option></select></div>
+<p>Her denemede yeni bir hesap açılır. Aynı hesaptan 800, 500 ve 300 TL çekilmeye çalışılır.</p>
+<button id="race">Deneyi başlat ↗</button>
+<div id="result" aria-live="polite"></div></section>
+<div id="message" role="alert"></div>
+<div class="grid">
+<section><div class="row"><h2>Hesaplar</h2><button id="create">+ Hesap aç</button></div>
+<label for="account">Aktif hesap</label><select id="account"></select>
+<div id="balance">—</div>
+<form id="payment">
+<label for="type">İşlem</label><select id="type"><option value="DEPOSIT">Para yatır</option><option value="WITHDRAWAL">Para çek</option><option value="TRANSFER">Transfer yap</option></select>
+<div id="dest" hidden><label for="to">Alıcı hesap</label><select id="to"></select></div>
+<label for="amount">Tutar (TL)</label><input type="number" id="amount" required min="0.01" step="0.01" max="999999999999.99" placeholder="100,00">
+<button id="submit">İşlemi gerçekleştir</button>
+</form></section>
+<section><div class="row"><h2>Hesap hareketleri</h2><button id="refresh">Yenile</button></div>
+<p>Son 100 başarılı işlem</p><div id="history"></div></section>
+</div><p><small>Yerel simülasyon · Gerçek para kullanılmaz. Hesap listesi bu tarayıcıda saklanır.</small></p>
+</main>
+<script src="app.js"></script></html>
